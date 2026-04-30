@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎮 Candy Game Suite</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0c29;
+  --bg2: #1a1540;
+  --card: rgba(255,255,255,0.07);
+  --card-h: rgba(255,255,255,0.13);
+  --border: rgba(255,255,255,0.12);
+  --text: #fff;
+  --muted: rgba(255,255,255,0.5);
+  --gold: #f0c040;
+  --purple: #a78bfa;
+  --pink: #f9a8d4;
+  --cyan: #67e8f9;
+  --green: #4ade80;
+}
+[data-theme="light"] {
+  --bg: #f0f4ff;
+  --bg2: #e8eeff;
+  --card: rgba(255,255,255,0.9);
+  --card-h: rgba(255,255,255,1);
+  --border: rgba(0,0,0,0.1);
+  --text: #1a1a2e;
+  --muted: rgba(0,0,0,0.45);
+  --gold: #c8870a;
+  --purple: #7c3aed;
+  --pink: #db2777;
+  --cyan: #0284c7;
+  --green: #16a34a;
+}
+.theme-toggle{background:var(--card);border:1px solid var(--border);border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;transition:all .2s;}
+.theme-toggle:hover{transform:scale(1.1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Nunito',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%,rgba(139,92,246,.25) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 80% at 80% 90%,rgba(236,72,153,.2) 0%,transparent 60%),
+    radial-gradient(ellipse 70% 50% at 50% 50%,rgba(59,130,246,.1) 0%,transparent 70%);
+  z-index:0;
+}
+.wrapper{position:relative;z-index:1;padding:30px 20px 60px;max-width:1100px;margin:0 auto}
+
+/* HEADER */
+.header{text-align:center;margin-bottom:48px}
+.logo{
+  font-family:'Fredoka One',cursive;font-size:clamp(2.2rem,5vw,3.5rem);
+  background:linear-gradient(135deg,#f9a8d4,#a78bfa,#60a5fa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:8px;
+}
+.subtitle{color:var(--muted);font-size:1rem;font-weight:600}
+
+/* STATS ROW */
+.stats-row{
+  display:flex;gap:12px;justify-content:center;flex-wrap:wrap;
+  margin-bottom:48px;
+}
+.stat-chip{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:50px;padding:8px 18px;
+  font-size:.8rem;font-weight:700;color:var(--muted);
+  backdrop-filter:blur(12px);display:flex;align-items:center;gap:6px;
+}
+.stat-chip span{color:var(--gold);font-family:'Fredoka One',cursive;font-size:1rem;}
+
+/* GAME CARDS GRID */
+.games-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+  gap:24px;margin-bottom:48px;
+}
+.game-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:28px;overflow:hidden;
+  backdrop-filter:blur(16px);
+  transition:transform .3s ease,box-shadow .3s ease,background .3s;
+  cursor:pointer;
+}
+.game-card:hover{
+  transform:translateY(-6px);
+  background:var(--card-h);
+  box-shadow:0 24px 64px rgba(0,0,0,.5);
+}
+.card-banner{
+  height:160px;display:flex;align-items:center;justify-content:center;
+  font-size:5rem;position:relative;overflow:hidden;
+}
+.card-banner::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to bottom,transparent 50%,rgba(15,12,41,.6));
+}
+.banner-candy{background:linear-gradient(135deg,#6d28d9,#db2777,#ea580c);}
+.banner-maze{background:linear-gradient(135deg,#065f46,#0891b2,#4338ca);}
+.card-body{padding:24px}
+.card-title{
+  font-family:'Fredoka One',cursive;font-size:1.6rem;
+  margin-bottom:8px;
+}
+.card-desc{color:var(--muted);font-size:.88rem;line-height:1.6;margin-bottom:18px}
+.card-meta{
+  display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;
+}
+.meta-tag{
+  font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;
+  padding:4px 10px;border-radius:20px;
+}
+.tag-levels{background:rgba(167,139,250,.15);color:#a78bfa;border:1px solid rgba(167,139,250,.3)}
+.tag-ai{background:rgba(249,168,212,.15);color:#f9a8d4;border:1px solid rgba(249,168,212,.3)}
+.tag-maze{background:rgba(103,232,249,.15);color:#67e8f9;border:1px solid rgba(103,232,249,.3)}
+.tag-coins{background:rgba(240,192,64,.15);color:#f0c040;border:1px solid rgba(240,192,64,.3)}
+.play-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:13px;border:none;border-radius:16px;
+  font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;
+  cursor:pointer;transition:all .25s cubic-bezier(.34,1.56,.64,1);
+  letter-spacing:.5px;
+}
+.play-btn:active{transform:scale(.96)!important}
+.play-btn-candy{
+  background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;
+  box-shadow:0 4px 20px rgba(139,92,246,.5);
+}
+.play-btn-candy:hover{transform:scale(1.04);box-shadow:0 8px 32px rgba(139,92,246,.7)}
+.play-btn-maze{
+  background:linear-gradient(135deg,#059669,#0284c7);color:#fff;
+  box-shadow:0 4px 20px rgba(5,150,105,.5);
+}
+.play-btn-maze:hover{transform:scale(1.04);box-shadow:0 8px 32px rgba(5,150,105,.7)}
+
+/* LEADERBOARD */
+.section-title{
+  font-family:'Fredoka One',cursive;font-size:1.8rem;
+  margin-bottom:20px;text-align:center;
+  background:linear-gradient(135deg,var(--gold),var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.lb-tabs{display:flex;gap:8px;margin-bottom:16px;justify-content:center}
+.lb-tab{
+  padding:7px 18px;border-radius:20px;font-size:.8rem;font-weight:800;
+  cursor:pointer;border:1px solid var(--border);background:var(--card);
+  color:var(--muted);transition:all .2s;
+}
+.lb-tab.active{background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff;border-color:transparent}
+.lb-table{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:20px;overflow:hidden;backdrop-filter:blur(12px);
+}
+.lb-row{
+  display:grid;grid-template-columns:40px 1fr 80px 60px 100px;
+  padding:14px 20px;align-items:center;gap:12px;
+  border-bottom:1px solid var(--border);font-size:.88rem;
+  transition:background .2s;
+}
+.lb-row:last-child{border-bottom:none}
+.lb-row:hover{background:var(--card-h)}
+.lb-row.lb-header{
+  font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;
+  color:var(--muted);background:rgba(255,255,255,.03);
+}
+.rank{font-family:'Fredoka One',cursive;font-size:1rem;text-align:center}
+.rank-1{color:#f0c040}.rank-2{color:#c0c0c0}.rank-3{color:#cd7f32}
+.player-name{font-weight:700}
+.lb-score{font-family:'Fredoka One',cursive;color:var(--gold)}
+.lb-game{
+  font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:10px;
+  text-transform:uppercase;text-align:center;
+}
+.game-candy{background:rgba(139,92,246,.2);color:#a78bfa}
+.game-maze{background:rgba(5,150,105,.2);color:#4ade80}
+.lb-date{color:var(--muted);font-size:.75rem}
+
+/* FOOTER */
+.footer{text-align:center;color:var(--muted);font-size:.78rem;margin-top:40px}
+
+/* LOADING */
+.loading{
+  text-align:center;padding:40px;color:var(--muted);
+  font-weight:700;letter-spacing:1px;
+}
+.spinner{
+  display:inline-block;width:24px;height:24px;
+  border:3px solid var(--border);border-top-color:var(--purple);
+  border-radius:50%;animation:spin .6s linear infinite;margin-right:8px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:24px;right:24px;
+  background:linear-gradient(135deg,#1e1b4b,#312e81);
+  border:1px solid rgba(139,92,246,.4);
+  color:#fff;padding:12px 20px;border-radius:14px;
+  font-weight:700;font-size:.85rem;z-index:9999;
+  transform:translateX(120%);transition:transform .4s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+}
+.toast.show{transform:translateX(0)}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <!-- HEADER -->
+  <header class="header">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" id="themeBtn">🌙</button>
+    </div>
+    <div class="logo">🎮 Candy Game Suite</div>
+    <div class="subtitle">Two addictive games. One epic leaderboard.</div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-chip">🎮 Total Games: <span id="statGames">...</span></div>
+    <div class="stat-chip">👑 Candy Top: <span id="statCandyTop">...</span></div>
+    <div class="stat-chip">🏆 Maze Top: <span id="statMazeTop">...</span></div>
+    <div class="stat-chip">🍬 High Score: <span id="statHighScore">...</span></div>
+  </div>
+
+  <!-- GAME CARDS -->
+  <div class="games-grid">
+    <!-- Candy Crush -->
+    <div class="game-card" onclick="window.location.href='games/candy.html'">
+      <div class="card-banner banner-candy">🍬</div>
+      <div class="card-body">
+        <div class="card-title">🍬 Smart Candy Crush</div>
+        <div class="card-desc">
+          Match colorful candies in this AI-powered twist on the classic! Features smart hints and auto-play. 10 handcrafted levels!
+        </div>
+        <div class="card-meta">
+          <span class="meta-tag tag-levels">10 Levels</span>
+          <span class="meta-tag tag-ai">🤖 AI Solver</span>
+          <span class="meta-tag tag-ai">💡 Smart Hints</span>
+        </div>
+        <button class="play-btn play-btn-candy">▶ Play Candy Crush</button>
+      </div>
+    </div>
+
+    <!-- Maze Game -->
+    <div class="game-card" onclick="window.location.href='games/maze.html'">
+      <div class="card-banner banner-maze">🌀</div>
+      <div class="card-body">
+        <div class="card-title">🌀 Maze Runner</div>
+        <div class="card-desc">
+          Navigate through procedurally generated mazes! 8 levels of increasing complexity. Collect coins, beat the clock, and use the built-in path helper if you get stuck!
+        </div>
+        <div class="card-meta">
+          <span class="meta-tag tag-levels">8 Levels</span>
+          <span class="meta-tag tag-maze">🗺 Procedural</span>
+          <span class="meta-tag tag-coins">🪙 Coins</span>
+          <span class="meta-tag tag-ai">🧭 Path Helper</span>
+        </div>
+        <button class="play-btn play-btn-maze">▶ Play Maze Runner</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="section-title">🏆 Leaderboard</div>
+  <div class="lb-tabs">
+    <div class="lb-tab active" onclick="loadLeaderboard('all',this)">All Games</div>
+    <div class="lb-tab" onclick="loadLeaderboard('candy',this)">🍬 Candy</div>
+    <div class="lb-tab" onclick="loadLeaderboard('maze',this)">🌀 Maze</div>
+  </div>
+  <div class="lb-table">
+    <div class="lb-row lb-header">
+      <div>#</div><div>Player</div><div>Score</div><div>Game</div><div>Date</div>
+    </div>
+    <div id="lbBody"><div class="loading"><span class="spinner"></span>Loading…</div></div>
+  </div>
+
+  <div class="footer">Built with ❤️ · Express Backend + Vanilla JS Frontend</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:3000/api';
+
+function showToast(msg, duration=3000){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),duration);
+}
+
+async function loadStats(){
+  try{
+    const r=await fetch(`${API}/stats`);
+    const {data}=await r.json();
+    document.getElementById('statGames').textContent=data.totalGames;
+    document.getElementById('statCandyTop').textContent=data.candyTopPlayer;
+    document.getElementById('statMazeTop').textContent=data.mazeTopPlayer;
+    document.getElementById('statHighScore').textContent=data.candyHighScore.toLocaleString();
+  }catch(e){
+    document.getElementById('statGames').textContent='—';
+  }
+}
+
+async function loadLeaderboard(game='all', tabEl=null){
+  if(tabEl){
+    document.querySelectorAll('.lb-tab').forEach(t=>t.classList.remove('active'));
+    tabEl.classList.add('active');
+  }
+  const lbBody=document.getElementById('lbBody');
+  lbBody.innerHTML='<div class="loading"><span class="spinner"></span>Loading…</div>';
+  try{
+    const url=game==='all'?`${API}/leaderboard?limit=10`:`${API}/leaderboard?game=${game}&limit=10`;
+    const r=await fetch(url);
+    const {data}=await r.json();
+    if(!data.length){lbBody.innerHTML='<div class="loading">No scores yet. Be the first!</div>';return;}
+    lbBody.innerHTML=data.map((e,i)=>`
+      <div class="lb-row">
+        <div class="rank rank-${i+1}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div>
+        <div class="player-name">${e.name}</div>
+        <div class="lb-score">${e.score.toLocaleString()}</div>
+        <div><span class="lb-game game-${e.game}">${e.game}</span></div>
+        <div class="lb-date">${e.date}</div>
+      </div>
+    `).join('');
+  }catch(e){
+    lbBody.innerHTML='<div class="loading">⚠️ Backend not connected. Start the server!</div>';
+  }
+}
+
+loadStats();
+loadLeaderboard();
+
+function toggleTheme(){
+  const html=document.documentElement;
+  const isDark=html.getAttribute('data-theme')!=='light';
+  html.setAttribute('data-theme',isDark?'light':'dark');
+  document.getElementById('themeBtn').textContent=isDark?'☀️':'🌙';
+  localStorage.setItem('suite_theme',isDark?'light':'dark');
+}
+(function initTheme(){
+  const saved=localStorage.getItem('suite_theme')||'dark';
+  document.documentElement.setAttribute('data-theme',saved);
+  const btn=document.getElementById('themeBtn');
+  if(btn) btn.textContent=saved==='light'?'☀️':'🌙';
+})();
+</script>
+</body>
+</html>

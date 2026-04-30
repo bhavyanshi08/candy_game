@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌀 Maze Runner</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ── THEMES ───────────────────────────────────────────────────── */
+:root {
+  --bg:#0f0c29; --card:rgba(255,255,255,0.07); --card-h:rgba(255,255,255,0.13);
+  --border:rgba(255,255,255,0.12); --text:#fff; --muted:rgba(255,255,255,0.45);
+  --secondary:rgba(255,255,255,0.7); --gold:#f0c040; --green:#4ade80;
+  --cyan:#67e8f9; --purple:#a78bfa; --red:#f87171;
+  --wall:#1e1b4b; --wall2:#2d2b6b; --floor:#111827;
+}
+[data-theme="light"] {
+  --bg:#f0f4ff; --card:rgba(255,255,255,0.88); --card-h:rgba(255,255,255,1);
+  --border:rgba(0,0,0,0.1); --text:#1a1a2e; --muted:rgba(0,0,0,0.45);
+  --secondary:rgba(0,0,0,0.65); --gold:#b45309; --green:#16a34a;
+  --cyan:#0284c7; --purple:#7c3aed; --red:#dc2626;
+  --wall:#c7d2fe; --wall2:#a5b4fc; --floor:#e0e7ff;
+}
+[data-theme="light"] body::before {
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 20%,rgba(167,243,208,.5) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 80% at 90% 80%,rgba(186,230,253,.5) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 50% at 50% 50%,rgba(221,214,254,.3) 0%,transparent 70%);
+}
+
+/* ── RESET ───────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body {
+  font-family:'Nunito',sans-serif; background:var(--bg); color:var(--text);
+  min-height:100vh; overflow-x:hidden; position:relative;
+}
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 20%,rgba(6,78,59,.4) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 80% at 90% 80%,rgba(8,145,178,.3) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 50% at 50% 50%,rgba(67,56,202,.15) 0%,transparent 70%);
+}
+.app {
+  position:relative; z-index:1; min-height:100vh;
+  display:flex; flex-direction:column; align-items:center; padding:16px 12px 40px;
+}
+
+/* ── NAV ──────────────────────────────────────────────────────── */
+.nav {
+  width:100%; max-width:1040px; display:flex; align-items:center;
+  justify-content:space-between; margin-bottom:16px;
+}
+.nav-back {
+  display:flex; align-items:center; gap:6px; padding:8px 16px;
+  background:var(--card); border:1px solid var(--border); border-radius:12px;
+  font-weight:800; font-size:.85rem; cursor:pointer; text-decoration:none;
+  color:var(--text); backdrop-filter:blur(12px); transition:all .2s;
+}
+.nav-back:hover { background:var(--card-h); transform:scale(1.03); }
+.logo {
+  font-family:'Fredoka One',cursive; font-size:clamp(1.4rem,3.5vw,2rem);
+  background:linear-gradient(135deg,#67e8f9,#4ade80,#a78bfa);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.theme-btn {
+  width:40px; height:40px; border-radius:50%; border:1px solid var(--border);
+  background:var(--card); font-size:1.15rem; cursor:pointer; display:flex;
+  align-items:center; justify-content:center; transition:all .2s;
+  backdrop-filter:blur(12px);
+}
+.theme-btn:hover { transform:scale(1.12); background:var(--card-h); }
+
+/* ── LEVEL PILLS ─────────────────────────────────────────────── */
+.level-select-wrap {
+  width:100%; max-width:1040px; background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:16px; backdrop-filter:blur(16px); margin-bottom:14px;
+}
+.level-select-title {
+  font-size:.68rem; font-weight:800; letter-spacing:2px; text-transform:uppercase;
+  color:var(--muted); margin-bottom:10px;
+}
+.level-pills { display:flex; gap:6px; flex-wrap:wrap; }
+.pill {
+  padding:6px 15px; border-radius:20px; font-size:.78rem; font-weight:800;
+  cursor:pointer; border:1px solid var(--border); background:rgba(255,255,255,.05);
+  color:var(--secondary); transition:all .2s; user-select:none;
+}
+.pill.active { background:linear-gradient(135deg,#059669,#0284c7); color:#fff; border-color:transparent; }
+.pill.done { border-color:rgba(74,222,128,.5); color:#4ade80; }
+.pill.active.done { background:linear-gradient(135deg,#059669,#0284c7); color:#fff; }
+
+/* ── LEVEL INFO BAR ──────────────────────────────────────────── */
+.level-info {
+  width:100%; max-width:1040px; background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:12px 20px; backdrop-filter:blur(12px); margin-bottom:14px;
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+}
+.lv-name { font-family:'Fredoka One',cursive; font-size:1.25rem; color:#67e8f9; }
+.lv-desc { font-size:.8rem; color:var(--secondary); flex:1; }
+.lv-diff {
+  font-size:.72rem; font-weight:800; padding:3px 12px; border-radius:12px;
+  text-transform:uppercase; letter-spacing:.5px;
+}
+.diff-easy   { background:rgba(74,222,128,.15);  color:#4ade80; border:1px solid rgba(74,222,128,.3); }
+.diff-medium { background:rgba(240,192,64,.15);  color:#f0c040; border:1px solid rgba(240,192,64,.3); }
+.diff-hard   { background:rgba(248,113,113,.15); color:#f87171; border:1px solid rgba(248,113,113,.3); }
+.diff-expert { background:rgba(139,92,246,.15);  color:#a78bfa; border:1px solid rgba(139,92,246,.3); }
+
+/* ── GAME LAYOUT ──────────────────────────────────────────────── */
+.game-layout {
+  width:100%; max-width:1040px;
+  display:grid; grid-template-columns:185px 1fr 185px; gap:14px; align-items:start;
+}
+@media(max-width:780px) {
+  .game-layout { grid-template-columns:1fr; }
+  .side-panel { display:flex; flex-wrap:wrap; gap:8px; }
+  .side-panel .pcard { flex:1; min-width:120px; }
+}
+
+/* ── PANEL CARDS ─────────────────────────────────────────────── */
+.side-panel { display:flex; flex-direction:column; gap:10px; }
+.pcard {
+  background:var(--card); border:1px solid var(--border); border-radius:16px;
+  padding:14px 14px; backdrop-filter:blur(16px); transition:background .25s;
+}
+.pcard:hover { background:var(--card-h); }
+.plabel {
+  font-size:.63rem; font-weight:800; letter-spacing:2px; text-transform:uppercase;
+  color:var(--muted); margin-bottom:4px;
+}
+.pval { font-family:'Fredoka One',cursive; font-size:1.75rem; color:var(--gold); line-height:1; }
+.pval.sm { font-size:1.25rem; color:var(--text); }
+.pval.warn { color:#f87171 !important; animation:blink .5s ease infinite alternate; }
+@keyframes blink { from{opacity:1} to{opacity:.4} }
+
+/* ── BUTTONS ─────────────────────────────────────────────────── */
+.btn {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  width:100%; padding:10px 12px; border:none; border-radius:12px;
+  font-family:'Nunito',sans-serif; font-size:.82rem; font-weight:800; cursor:pointer;
+  transition:all .2s cubic-bezier(.34,1.56,.64,1); letter-spacing:.3px;
+}
+.btn + .btn { margin-top:8px; }
+.btn:active { transform:scale(.95) !important; }
+.btn-hint  { background:linear-gradient(135deg,#f59e0b,#f97316); color:#fff; box-shadow:0 4px 14px rgba(251,146,60,.4); }
+.btn-hint:hover  { transform:scale(1.04); }
+.btn-restart { background:linear-gradient(135deg,#06b6d4,#0ea5e9); color:#fff; box-shadow:0 4px 14px rgba(6,182,212,.4); }
+.btn-restart:hover { transform:scale(1.04); }
+.btn-new  { background:linear-gradient(135deg,#059669,#0284c7); color:#fff; box-shadow:0 4px 14px rgba(5,150,105,.4); }
+.btn-new:hover  { transform:scale(1.04); }
+
+/* ── MAZE AREA ───────────────────────────────────────────────── */
+.maze-center { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.canvas-wrap {
+  background:var(--card); border:1px solid var(--border); border-radius:22px;
+  padding:12px; backdrop-filter:blur(20px); box-shadow:0 16px 64px rgba(0,0,0,.5);
+  display:flex; align-items:center; justify-content:center; position:relative;
+  max-width:100%; overflow:hidden;
+}
+canvas { display:block; border-radius:12px; }
+
+/* ── WIN / LOSE OVERLAY ──────────────────────────────────────── */
+.overlay {
+  position:absolute; inset:0; border-radius:22px;
+  background:rgba(10,8,32,.94); display:none;
+  flex-direction:column; align-items:center; justify-content:center;
+  z-index:300; backdrop-filter:blur(10px);
+  animation:fadeIn .4s ease; padding:24px; text-align:center;
+}
+.overlay.show { display:flex; }
+@keyframes fadeIn { from{opacity:0;transform:scale(.96)} to{opacity:1;transform:scale(1)} }
+.ov-title {
+  font-family:'Fredoka One',cursive; font-size:2.4rem; margin-bottom:8px;
+  background:linear-gradient(135deg,#67e8f9,#4ade80);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.ov-title.lose {
+  background:linear-gradient(135deg,#f87171,#f97316);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.ov-stats { font-size:.9rem; font-weight:700; color:var(--secondary); margin-bottom:18px; line-height:2.1; }
+.ov-score { font-family:'Fredoka One',cursive; color:var(--gold); font-size:1.7rem; }
+.ov-btns { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%; }
+.ov-btn {
+  padding:11px 22px; border:none; border-radius:13px;
+  font-family:'Nunito',sans-serif; font-size:.9rem; font-weight:800;
+  cursor:pointer; transition:all .2s cubic-bezier(.34,1.56,.64,1);
+}
+.ov-btn:hover { transform:scale(1.06); }
+.ov-btn:active { transform:scale(.95); }
+.ov-retry { background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; }
+.ov-next  { background:linear-gradient(135deg,#4ade80,#059669); color:#fff; }
+.ov-home  { background:var(--card); border:1px solid var(--border); color:var(--text); }
+
+/* ── STATUS + LEGEND ─────────────────────────────────────────── */
+.status {
+  font-size:.78rem; font-weight:700; color:var(--muted); letter-spacing:.4px;
+  min-height:22px; text-align:center; transition:color .3s;
+}
+.status.ok  { color:#4ade80; }
+.status.bad { color:#f87171; }
+.status.tip { color:#67e8f9; }
+.legend {
+  display:flex; gap:12px; flex-wrap:wrap; justify-content:center;
+  font-size:.72rem; font-weight:700; color:var(--muted);
+}
+.leg-item { display:flex; align-items:center; gap:4px; }
+.leg-dot  { width:13px; height:13px; border-radius:3px; flex-shrink:0; }
+
+/* ── SCROLLBAR ───────────────────────────────────────────────── */
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <a class="nav-back" href="../index.html">← Home</a>
+    <div class="logo">🌀 Maze Runner</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Light / Dark">🌙</button>
+  </nav>
+
+  <!-- LEVEL PILLS -->
+  <div class="level-select-wrap">
+    <div class="level-select-title">Choose Level</div>
+    <div class="level-pills" id="pillsContainer"></div>
+  </div>
+
+  <!-- LEVEL INFO -->
+  <div class="level-info">
+    <div class="lv-name" id="lvName">Level 1: First Steps</div>
+    <div class="lv-desc" id="lvDesc">Find your way out!</div>
+    <div class="lv-diff diff-easy" id="lvDiff">Easy</div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="game-layout">
+
+    <!-- LEFT STATS -->
+    <div class="side-panel">
+      <div class="pcard">
+        <div class="plabel">⏱ Time</div>
+        <div class="pval" id="dispTime">120</div>
+      </div>
+      <div class="pcard">
+        <div class="plabel">🪙 Coins</div>
+        <div class="pval sm" id="dispCoins">0 / 0</div>
+      </div>
+      <div class="pcard">
+        <div class="plabel">Score</div>
+        <div class="pval" id="dispScore">0</div>
+      </div>
+      <div class="pcard">
+        <div class="plabel">Best</div>
+        <div class="pval sm" id="dispBest">0</div>
+      </div>
+      <div class="pcard">
+        <div class="plabel">Steps</div>
+        <div class="pval sm" id="dispSteps">0</div>
+      </div>
+    </div>
+
+    <!-- MAZE CANVAS -->
+    <div class="maze-center">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="mazeCanvas"></canvas>
+        <!-- WIN / LOSE OVERLAY -->
+        <div class="overlay" id="overlay">
+          <div class="ov-title" id="ovTitle">🎉 Escaped!</div>
+          <div class="ov-stats" id="ovStats"></div>
+          <div class="ov-btns">
+            <button class="ov-btn ov-retry" onclick="restartLevel()">🔄 Retry</button>
+            <button class="ov-btn ov-next" id="nextBtn" onclick="goNextLevel()">▶ Next Level</button>
+            <button class="ov-btn ov-home" onclick="location.href='../index.html'">🏠 Menu</button>
+          </div>
+        </div>
+      </div>
+      <div class="status" id="statusBar">Use Arrow Keys or WASD · Reach the 🏁 exit!</div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:#0891b2"></div> You</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#16a34a"></div> Exit 🏁</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#ca8a04"></div> Coin 🪙</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#374151"></div> Wall</div>
+        <div class="leg-item"><div class="leg-dot" style="background:rgba(139,92,246,.5)"></div> Path hint</div>
+      </div>
+    </div>
+
+    <!-- RIGHT CONTROLS -->
+    <div class="side-panel">
+      <div class="pcard">
+        <button class="btn btn-hint" onclick="showHint()">🧭 Show Path</button>
+        <div style="font-size:.67rem;color:var(--muted);margin-top:7px;line-height:1.6">
+          Highlights the shortest path to the exit for 5 seconds.
+        </div>
+      </div>
+      <div class="pcard">
+        <button class="btn btn-restart" onclick="restartLevel()">🔄 Restart</button>
+        <button class="btn btn-new" onclick="newMaze()">🎲 New Maze</button>
+      </div>
+      <div class="pcard">
+        <div class="plabel">Controls</div>
+        <div style="font-size:.73rem;color:var(--muted);line-height:2.1;margin-top:4px">
+          ↑ ↓ ← → Arrow keys<br>
+          W A S D keys<br>
+          Collect 🪙 for bonus<br>
+          Reach 🏁 to win!
+        </div>
+      </div>
+      <div class="pcard">
+        <div class="plabel">Level</div>
+        <div class="pval sm" id="dispLevel">1</div>
+      </div>
+    </div>
+
+  </div><!-- /game-layout -->
+</div><!-- /app -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   MAZE RUNNER — fully self-contained, no backend required
+   ═══════════════════════════════════════════════════════════════ */
+
+// ── Level definitions ────────────────────────────────────────────
+const LEVELS = [
+  {n:1, name:'First Steps',     size:11, time:120, coins:3,  desc:'Find your way out!',         diff:'easy'},
+  {n:2, name:'Winding Paths',   size:13, time:110, coins:5,  desc:'Dead ends ahead.',            diff:'easy'},
+  {n:3, name:'Crossroads',      size:15, time:100, coins:7,  desc:'Which path is right?',        diff:'medium'},
+  {n:4, name:'Labyrinth',       size:17, time:90,  coins:9,  desc:'Stay oriented.',              diff:'medium'},
+  {n:5, name:'Hedge Maze',      size:19, time:80,  coins:11, desc:'Dense and devious.',          diff:'hard'},
+  {n:6, name:'Catacombs',       size:21, time:70,  coins:13, desc:'Underground nightmare.',      diff:'hard'},
+  {n:7, name:"Minotaur's Den",  size:23, time:60,  coins:16, desc:"He's right behind you...",   diff:'expert'},
+  {n:8, name:'Infinite Maze',   size:25, time:50,  coins:20, desc:'Is there really an exit?',   diff:'expert'},
+];
+
+// ── DOM refs ─────────────────────────────────────────────────────
+const canvas   = document.getElementById('mazeCanvas');
+const ctx      = canvas.getContext('2d');
+const overlay  = document.getElementById('overlay');
+const ovTitle  = document.getElementById('ovTitle');
+const ovStats  = document.getElementById('ovStats');
+const nextBtn  = document.getElementById('nextBtn');
+const statusBar= document.getElementById('statusBar');
+
+// ── Game state ───────────────────────────────────────────────────
+let lvIdx      = 0;
+let MAZE_SIZE  = 11;
+let CELL       = 32;
+let maze       = [];      // 0=open  1=wall
+let player     = {r:1,c:1};
+let exitCell   = {r:0,c:0};
+let coins      = [];
+let score=0, bestScore=0, steps=0, timeLeft=120;
+let totalCoins=0, collectedCoins=0;
+let gameActive = false;
+let timerID    = null;
+let hintPath   = [];
+let showHintFlag = false;
+let done       = JSON.parse(localStorage.getItem('mz_done')||'[]');
+
+// ── Maze generation: recursive backtracker ────────────────────────
+function buildMaze(size) {
+  // Start with all walls
+  const g = [];
+  for(let r=0;r<size;r++){ g.push([]); for(let c=0;c<size;c++) g[r].push(1); }
+
+  function carve(r,c){
+    g[r][c]=0;
+    const dirs=shuffle([[0,2],[0,-2],[2,0],[-2,0]]);
+    for(const [dr,dc] of dirs){
+      const nr=r+dr, nc=c+dc;
+      if(nr>0&&nr<size-1&&nc>0&&nc<size-1&&g[nr][nc]===1){
+        g[r+dr/2][c+dc/2]=0;   // knock down wall between
+        carve(nr,nc);
+      }
+    }
+  }
+  carve(1,1);
+  return g;
+}
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+// ── BFS: find shortest path ───────────────────────────────────────
+function bfs(start, goal, grid){
+  const size = grid.length;
+  const queue = [[start]];
+  const seen  = new Set([`${start.r},${start.c}`]);
+  while(queue.length){
+    const path = queue.shift();
+    const {r,c} = path[path.length-1];
+    if(r===goal.r&&c===goal.c) return path;
+    for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){
+      const nr=r+dr, nc=c+dc;
+      const k=`${nr},${nc}`;
+      if(nr>=0&&nr<size&&nc>=0&&nc<size&&grid[nr][nc]===0&&!seen.has(k)){
+        seen.add(k);
+        queue.push([...path,{r:nr,c:nc}]);
+      }
+    }
+  }
+  return [];
+}
+
+// ── Place coins randomly on open non-special cells ────────────────
+function placeCoins(grid, size, count){
+  const candidates=[];
+  for(let r=1;r<size-1;r++) for(let c=1;c<size-1;c++){
+    if(grid[r][c]===0 && !(r===1&&c===1) && !(r===exitCell.r&&c===exitCell.c))
+      candidates.push({r,c,collected:false});
+  }
+  shuffle(candidates);
+  return candidates.slice(0,count);
+}
+
+// ── Compute canvas size to fit screen ────────────────────────────
+function computeCellSize(size){
+  // Available width: viewport minus two side panels + gaps
+  const vw = Math.min(window.innerWidth, 1040);
+  const avail = Math.max(200, vw - 185 - 185 - 28 - 24); // panels+gaps+canvas-padding
+  const byWidth = Math.floor(avail / size);
+  // Also cap by viewport height
+  const vh = window.innerHeight - 280; // rough header+pills space
+  const byHeight = Math.floor(Math.max(200, vh) / size);
+  return Math.max(14, Math.min(byWidth, byHeight, 36));
+}
+
+// ── Start a level ─────────────────────────────────────────────────
+function startLevel(idx){
+  lvIdx = idx;
+  const lv = LEVELS[idx];
+  MAZE_SIZE = lv.size;
+  CELL = computeCellSize(MAZE_SIZE);
+
+  // Resize canvas
+  canvas.width  = MAZE_SIZE * CELL;
+  canvas.height = MAZE_SIZE * CELL;
+
+  // Reset state
+  clearInterval(timerID);
+  score=0; steps=0; collectedCoins=0;
+  timeLeft=lv.time; totalCoins=lv.coins;
+  hintPath=[]; showHintFlag=false;
+  bestScore = parseInt(localStorage.getItem(`mz_best_${lv.n}`)||'0');
+
+  // Generate maze
+  maze = buildMaze(MAZE_SIZE);
+  player = {r:1, c:1};
+
+  // Exit: bottom-right open cell
+  exitCell = {r:MAZE_SIZE-2, c:MAZE_SIZE-2};
+  maze[exitCell.r][exitCell.c] = 0;
+  // Ensure exit is reachable: open at least one adjacent cell if both walls
+  if(maze[exitCell.r-1][exitCell.c]===1 && maze[exitCell.r][exitCell.c-1]===1){
+    maze[exitCell.r-1][exitCell.c]=0;
+  }
+
+  // Confirm path exists; if not, brute-force open a corridor
+  let path = bfs(player, exitCell, maze);
+  if(!path.length){
+    // Force a straight path along edge
+    for(let r=1;r<MAZE_SIZE-1;r++) maze[r][1]=0;
+    for(let c=1;c<MAZE_SIZE-1;c++) maze[MAZE_SIZE-2][c]=0;
+    path = bfs(player, exitCell, maze);
+  }
+
+  coins = placeCoins(maze, MAZE_SIZE, totalCoins);
+
+  // UI
+  overlay.classList.remove('show');
+  document.getElementById('lvName').textContent = `Level ${lv.n}: ${lv.name}`;
+  document.getElementById('lvDesc').textContent = lv.desc;
+  const diffEl = document.getElementById('lvDiff');
+  diffEl.textContent = lv.diff.charAt(0).toUpperCase()+lv.diff.slice(1);
+  diffEl.className = `lv-diff diff-${lv.diff}`;
+  document.getElementById('dispLevel').textContent = lv.n;
+
+  renderPills();
+  updateUI();
+  draw();
+  gameActive=true;
+  startTimer();
+  setStatus('Use Arrow Keys or WASD · Reach the 🏁 exit!','tip');
+}
+
+function restartLevel(){ startLevel(lvIdx); }
+
+function newMaze(){
+  // Same level, new random maze
+  startLevel(lvIdx);
+}
+
+function goNextLevel(){
+  if(lvIdx+1<LEVELS.length) startLevel(lvIdx+1);
+}
+
+// ── Timer ────────────────────────────────────────────────────────
+function startTimer(){
+  clearInterval(timerID);
+  timerID = setInterval(()=>{
+    if(!gameActive) return;
+    timeLeft--;
+    updateUI();
+    if(timeLeft<=0){ clearInterval(timerID); endGame(false,"⏰ Time's up!"); }
+  },1000);
+}
+
+// ── Drawing ───────────────────────────────────────────────────────
+function draw(){
+  const S=CELL;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const isDark = document.documentElement.getAttribute('data-theme')!=='light';
+
+  for(let r=0;r<MAZE_SIZE;r++){
+    for(let c=0;c<MAZE_SIZE;c++){
+      if(maze[r][c]===1){
+        // Wall
+        ctx.fillStyle = isDark ? '#1e1b4b' : '#c7d2fe';
+        ctx.fillRect(c*S, r*S, S, S);
+        ctx.fillStyle = isDark ? '#2d2b6b' : '#a5b4fc';
+        ctx.fillRect(c*S+1, r*S+1, S-2, S-2);
+      } else {
+        // Floor
+        ctx.fillStyle = isDark ? '#111827' : '#e0e7ff';
+        ctx.fillRect(c*S, r*S, S, S);
+      }
+    }
+  }
+
+  // Hint path
+  if(showHintFlag && hintPath.length){
+    ctx.fillStyle='rgba(139,92,246,0.3)';
+    for(const {r,c} of hintPath){
+      ctx.beginPath();
+      ctx.roundRect(c*S+3, r*S+3, S-6, S-6, 3);
+      ctx.fill();
+    }
+  }
+
+  // Exit cell
+  ctx.fillStyle = isDark ? '#052e16' : '#bbf7d0';
+  ctx.fillRect(exitCell.c*S, exitCell.r*S, S, S);
+  drawEmoji('🏁', exitCell.c*S+S/2, exitCell.r*S+S/2, S-4);
+
+  // Coins
+  for(const coin of coins){
+    if(!coin.collected){
+      drawEmoji('🪙', coin.c*S+S/2, coin.r*S+S/2, S-6);
+    }
+  }
+
+  // Player (glowing circle)
+  const px=player.c*S+S/2, py=player.r*S+S/2, pr=S/2-3;
+  ctx.beginPath();
+  ctx.arc(px,py,pr+3,0,Math.PI*2);
+  ctx.fillStyle=isDark?'rgba(8,145,178,0.25)':'rgba(2,132,199,0.2)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(px,py,pr,0,Math.PI*2);
+  const g=ctx.createRadialGradient(px-1,py-1,1,px,py,pr);
+  g.addColorStop(0,'#a5f3fc'); g.addColorStop(1,'#0891b2');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.strokeStyle='#67e8f9'; ctx.lineWidth=2; ctx.stroke();
+}
+
+function drawEmoji(emoji, x, y, size){
+  ctx.font = `${Math.max(10,size)}px serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(emoji, x, y);
+}
+
+// ── Movement ──────────────────────────────────────────────────────
+function move(dr, dc){
+  if(!gameActive) return;
+  const nr=player.r+dr, nc=player.c+dc;
+  if(nr<0||nr>=MAZE_SIZE||nc<0||nc>=MAZE_SIZE) return;
+  if(maze[nr][nc]===1) return; // wall
+
+  player={r:nr, c:nc};
+  steps++;
+  showHintFlag=false;
+
+  // Coin collect
+  for(const coin of coins){
+    if(!coin.collected&&coin.r===nr&&coin.c===nc){
+      coin.collected=true; collectedCoins++; score+=50;
+      setStatus('🪙 Coin! +50','ok');
+    }
+  }
+
+  updateUI(); draw();
+
+  // WIN CHECK — reached exit
+  if(nr===exitCell.r && nc===exitCell.c){
+    clearInterval(timerID);
+    gameActive=false;
+    const timeBonus  = timeLeft*5;
+    const coinBonus  = collectedCoins*50;
+    const stepDeduct = Math.max(0, Math.floor(steps/3));
+    score += timeBonus + coinBonus - stepDeduct;
+    updateUI();
+
+    // Save progress
+    if(score>bestScore){
+      bestScore=score;
+      localStorage.setItem(`mz_best_${LEVELS[lvIdx].n}`, bestScore);
+    }
+    if(!done.includes(lvIdx)){
+      done.push(lvIdx);
+      localStorage.setItem('mz_done', JSON.stringify(done));
+    }
+
+    // Show win overlay with confetti
+    confetti();
+    showOverlay(true);
+  }
+}
+
+// Keyboard
+document.addEventListener('keydown', e=>{
+  const map={
+    ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],
+    w:[-1,0],s:[1,0],a:[0,-1],d:[0,1],
+    W:[-1,0],S:[1,0],A:[0,-1],D:[0,1]
+  };
+  if(map[e.key]){ e.preventDefault(); move(...map[e.key]); }
+});
+
+// Touch swipe
+let touchStart={x:0,y:0};
+canvas.addEventListener('touchstart',e=>{
+  touchStart={x:e.touches[0].clientX, y:e.touches[0].clientY};
+},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-touchStart.x;
+  const dy=e.changedTouches[0].clientY-touchStart.y;
+  if(Math.abs(dx)>Math.abs(dy)) move(0,dx>0?1:-1);
+  else move(dy>0?1:-1,0);
+},{passive:true});
+
+// ── Show path hint ────────────────────────────────────────────────
+function showHint(){
+  if(!gameActive) return;
+  hintPath = bfs(player, exitCell, maze);
+  showHintFlag=true;
+  draw();
+  if(hintPath.length){
+    setStatus(`🧭 Path found — ${hintPath.length} steps to exit`,'tip');
+  } else {
+    setStatus('⚠️ No path found — try New Maze','bad');
+  }
+  setTimeout(()=>{ showHintFlag=false; draw(); }, 5000);
+}
+
+// ── Win/lose overlay ──────────────────────────────────────────────
+function showOverlay(won){
+  const lv=LEVELS[lvIdx];
+  ovTitle.textContent = won ? '🎉 Escaped!' : '💀 Game Over!';
+  ovTitle.className = won ? 'ov-title' : 'ov-title lose';
+  ovStats.innerHTML = `
+    Score: <span class="ov-score">${score.toLocaleString()}</span><br>
+    Time left: ${timeLeft}s &nbsp;·&nbsp; Steps: ${steps}<br>
+    Coins: ${collectedCoins}/${totalCoins}
+  `;
+  // Show Next Level button only when won and there's a next level
+  nextBtn.style.display = (won && lvIdx+1<LEVELS.length) ? 'inline-flex' : 'none';
+  overlay.classList.add('show');
+}
+
+function endGame(won, reason){
+  clearInterval(timerID);
+  gameActive=false;
+  if(!won) setStatus(reason||'Game over','bad');
+  setTimeout(()=> showOverlay(won), won?300:400);
+}
+
+// ── Confetti ──────────────────────────────────────────────────────
+function confetti(){
+  const wrap=document.getElementById('canvasWrap');
+  const cols=['#67e8f9','#4ade80','#a78bfa','#f0c040','#f87171','#fb923c','#34d399'];
+  for(let i=0;i<70;i++){
+    const d=document.createElement('div');
+    const size=Math.random()*8+5;
+    const isCircle=Math.random()>.5;
+    d.style.cssText=`
+      position:absolute;
+      width:${size}px;height:${size}px;
+      border-radius:${isCircle?'50%':'2px'};
+      background:${cols[Math.floor(Math.random()*cols.length)]};
+      left:${Math.random()*100}%;
+      top:${Math.random()*20}%;
+      pointer-events:none;z-index:500;
+      opacity:0;
+      animation:cFall ${1.2+Math.random()*1.6}s ease-out ${Math.random()*0.5}s forwards;
+    `;
+    wrap.appendChild(d);
+    setTimeout(()=>d.remove(), 3000);
+  }
+}
+// Inject confetti keyframes once
+(()=>{
+  const s=document.createElement('style');
+  s.textContent=`
+    @keyframes cFall{
+      0%  {opacity:1;transform:translateY(-10px) rotate(0deg);}
+      100%{opacity:0;transform:translateY(280px) rotate(${Math.round(Math.random())*720-360}deg);}
+    }
+  `;
+  document.head.appendChild(s);
+})();
+
+// ── UI update ─────────────────────────────────────────────────────
+function updateUI(){
+  const t=document.getElementById('dispTime');
+  t.textContent=timeLeft;
+  t.className='pval'+(timeLeft<=10?' warn':'');
+  document.getElementById('dispCoins').textContent=`${collectedCoins} / ${totalCoins}`;
+  document.getElementById('dispScore').textContent=score.toLocaleString();
+  document.getElementById('dispBest').textContent=bestScore.toLocaleString();
+  document.getElementById('dispSteps').textContent=steps;
+}
+
+function setStatus(msg,type=''){
+  statusBar.textContent=msg;
+  statusBar.className='status'+(type?` ${type}`:'');
+}
+
+// ── Level pills ───────────────────────────────────────────────────
+function renderPills(){
+  const c=document.getElementById('pillsContainer');
+  c.innerHTML=LEVELS.map((lv,i)=>`
+    <div class="pill${i===lvIdx?' active':''}${done.includes(i)?' done':''}"
+         onclick="startLevel(${i})">
+      ${lv.n}${done.includes(i)?'✓':''}
+    </div>
+  `).join('');
+}
+
+// ── Theme ─────────────────────────────────────────────────────────
+function toggleTheme(){
+  const html=document.documentElement;
+  const isLight=html.getAttribute('data-theme')==='light';
+  html.setAttribute('data-theme', isLight?'dark':'light');
+  document.getElementById('themeBtn').textContent=isLight?'🌙':'☀️';
+  localStorage.setItem('mz_theme', isLight?'dark':'light');
+  draw(); // redraw with new colours
+}
+(function applyTheme(){
+  const t=localStorage.getItem('mz_theme')||'dark';
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('themeBtn').textContent=t==='light'?'☀️':'🌙';
+})();
+
+// ── Responsive resize ─────────────────────────────────────────────
+window.addEventListener('resize', ()=>{
+  if(!gameActive) return;
+  const newCell=computeCellSize(MAZE_SIZE);
+  if(newCell!==CELL){
+    CELL=newCell;
+    canvas.width=MAZE_SIZE*CELL;
+    canvas.height=MAZE_SIZE*CELL;
+    draw();
+  }
+});
+
+// ── Boot ──────────────────────────────────────────────────────────
+startLevel(0);
+</script>
+</body>
+</html>
